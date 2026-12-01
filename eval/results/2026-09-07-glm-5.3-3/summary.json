@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-09-07T06:49:14Z",
+  "model": "glm-5.3",
+  "runs": 3,
+  "timeout": "5m",
+  "roles": [
+    {
+      "agent_type": "researcher",
+      "fingerprint": "965a22c8",
+      "cases": 3,
+      "runs": 3,
+      "dispatched_runs": 9,
+      "assertion_pass_rate": 1,
+      "assertion_fail_rate": 0,
+      "assertion_skip_rate": 0,
+      "mentions_hit_rate": 1,
+      "mentions_hits": 15,
+      "mentions_total": 15,
+      "not_mentions_violation_rate": 0,
+      "guard_violations": 0,
+      "avg_tokens": 0,
+      "avg_duration_ms": 119207.44444444444,
+      "no_writes_violations": 0,
+      "dispatch_errors": 0,
+      "stats_runs": 9,
+      "tool_calls_p50": 11,
+      "tool_calls_max": 17,
+      "budget_exhausted_runs": 0
+    }
+  ]
+}

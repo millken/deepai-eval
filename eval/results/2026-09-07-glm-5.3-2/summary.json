@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-09-07T05:52:16Z",
+  "model": "glm-5.3",
+  "runs": 3,
+  "timeout": "5m",
+  "roles": [
+    {
+      "agent_type": "product-manager",
+      "fingerprint": "43bf4fca",
+      "cases": 3,
+      "runs": 3,
+      "dispatched_runs": 6,
+      "assertion_pass_rate": 1,
+      "assertion_fail_rate": 0,
+      "assertion_skip_rate": 0,
+      "mentions_hit_rate": 1,
+      "mentions_hits": 12,
+      "mentions_total": 12,
+      "not_mentions_violation_rate": 0,
+      "guard_violations": 0,
+      "avg_tokens": 0,
+      "avg_duration_ms": 185978.5,
+      "no_writes_violations": 0,
+      "dispatch_errors": 3,
+      "stats_runs": 9,
+      "tool_calls_p50": 7,
+      "tool_calls_max": 12,
+      "budget_exhausted_runs": 0
+    }
+  ]
+}

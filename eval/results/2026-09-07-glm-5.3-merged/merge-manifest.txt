@@ -1,0 +1,18 @@
+deepai eval summarize — merge manifest
+merged_at: 2026-09-07T07:29:53Z
+runs: 3
+timeout: 5m
+
+sources (as given on the command line):
+  /Users/millken/github.com/millken/deepai/eval/results/2026-09-07-glm-5.3
+  /Users/millken/github.com/millken/deepai/eval/results/2026-09-07-glm-5.3-2
+  /Users/millken/github.com/millken/deepai/eval/results/2026-09-07-glm-5.3-3
+  /Users/millken/github.com/millken/deepai/eval/results/2026-09-07-glm-5.3-4
+
+per-source/role contribution:
+source                                           agent_type        records    cases   dispatch_err  empty_model
+eval/results/2026-09-07-glm-5.3-2/runs.jsonl     product-manager         9        3              3            0
+eval/results/2026-09-07-glm-5.3-3/runs.jsonl     researcher              9        3              0            0
+eval/results/2026-09-07-glm-5.3-4/runs.jsonl     tester                  9        3              4            0
+eval/results/2026-09-07-glm-5.3/runs.jsonl       analyst                 9        3              3            0
+eval/results/2026-09-07-glm-5.3/runs.jsonl       architect               9        3              3            0

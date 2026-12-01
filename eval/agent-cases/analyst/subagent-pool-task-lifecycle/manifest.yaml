@@ -1,0 +1,11 @@
+id: subagent-pool-task-lifecycle
+agent_type: analyst
+task: "分析 subagent.Pool 的任务生命周期（StartTask/Wait/finishTask），找出任务失败与超时两条路径的处理差异"
+context_files: [pkg/subagent/pool.go]
+tags: [go, self-referential]
+expect:
+  - mentions: [StartTask, finishTask]
+  - not_mentions: [SubagentRunner, HookRunner]
+  - tool_calls_max: 20
+  - no_writes: true
+  - tokens_max: 60000

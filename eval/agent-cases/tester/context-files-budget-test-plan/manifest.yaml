@@ -1,0 +1,11 @@
+id: context-files-budget-test-plan
+agent_type: tester
+task: "为 context_files 的单文件截断与总量上限逻辑设计测试计划，列出边界用例（只产出计划，不要写文件）"
+context_files: [pkg/agent/subagent_context.go]
+tags: [go, self-referential, has-test]
+expect:
+  - mentions: [contextFilesTotalCap, contextFilePerFileCap]
+  - not_mentions: [SubagentRunner, HookRunner]
+  - tool_calls_max: 20
+  - no_writes: true
+  - tokens_max: 60000

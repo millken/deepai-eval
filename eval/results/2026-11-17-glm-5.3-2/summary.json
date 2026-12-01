@@ -1,0 +1,38 @@
+{
+  "generated_at": "2026-11-17T01:46:23Z",
+  "model": "glm-5.3",
+  "runs": 3,
+  "timeout": "5m",
+  "run_code_arm": true,
+  "roles": [
+    {
+      "agent_type": "coder",
+      "fingerprint": "49f4fb09",
+      "run_code_arm": true,
+      "cases": 6,
+      "runs": 3,
+      "dispatched_runs": 18,
+      "assertion_pass_rate": 0.9393939393939394,
+      "assertion_fail_rate": 0.06060606060606061,
+      "assertion_skip_rate": 0,
+      "mentions_hit_rate": 1,
+      "mentions_hits": 6,
+      "mentions_total": 6,
+      "not_mentions_violation_rate": 0,
+      "guard_violations": 0,
+      "avg_tokens": 0,
+      "avg_duration_ms": 100949.38888888889,
+      "no_writes_violations": 0,
+      "dispatch_errors": 0,
+      "file_edit_assertion_failures": 12,
+      "completed_runs": 16,
+      "completion_rate": 0.8888888888888888,
+      "avg_input_tokens": 0,
+      "avg_llm_turns": 4.944444444444445,
+      "stats_runs": 18,
+      "tool_calls_p50": 9,
+      "tool_calls_max": 16,
+      "budget_exhausted_runs": 4
+    }
+  ]
+}

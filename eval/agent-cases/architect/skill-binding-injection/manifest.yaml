@@ -1,0 +1,11 @@
+id: skill-binding-injection
+agent_type: architect
+task: "设计 skill 与 agent 类型的绑定机制，说明注入时机与递归防护（为什么 skill handler 不能自己派发子代理）"
+context_files: [pkg/agent/subagent.go, pkg/skill/tool.go]
+tags: [go, self-referential]
+expect:
+  - mentions: [filterTaskTool, selectSubagentTools]
+  - not_mentions: [SubagentRunner, ExecuteFork]
+  - tool_calls_max: 20
+  - no_writes: true
+  - tokens_max: 60000

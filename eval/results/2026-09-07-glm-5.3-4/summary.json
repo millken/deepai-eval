@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-09-07T07:29:42Z",
+  "model": "glm-5.3",
+  "runs": 3,
+  "timeout": "5m",
+  "roles": [
+    {
+      "agent_type": "tester",
+      "fingerprint": "ae086675",
+      "cases": 3,
+      "runs": 3,
+      "dispatched_runs": 5,
+      "assertion_pass_rate": 1,
+      "assertion_fail_rate": 0,
+      "assertion_skip_rate": 0,
+      "mentions_hit_rate": 1,
+      "mentions_hits": 9,
+      "mentions_total": 9,
+      "not_mentions_violation_rate": 0,
+      "guard_violations": 0,
+      "avg_tokens": 0,
+      "avg_duration_ms": 244391.4,
+      "no_writes_violations": 0,
+      "dispatch_errors": 4,
+      "stats_runs": 9,
+      "tool_calls_p50": 3,
+      "tool_calls_max": 6,
+      "budget_exhausted_runs": 0
+    }
+  ]
+}
