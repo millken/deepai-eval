@@ -64,8 +64,9 @@ func resolveDefaultAlias(defs []llm.ModelDef, modelOverride, configModel string)
 	return ""
 }
 
-// AddCommands attaches eval and analyze subcommands to a root cobra command.
+// AddCommands attaches eval, analyze, and evolve subcommands to a root cobra command.
 func AddCommands(root *cobra.Command) {
 	addEval(root)
 	addAnalyze(root)
+	addEvolve(root)
 }
