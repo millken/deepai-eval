@@ -4,7 +4,7 @@ go 1.26.1
 
 require (
 	github.com/dnsoa/go/env v1.0.1
-	github.com/millken/deepai v0.2.1-0.20261201172711-4c85555147f5
+	github.com/millken/deepai v0.3.3
 	github.com/spf13/cobra v1.10.2
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.58.0
