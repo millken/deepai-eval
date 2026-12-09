@@ -1632,7 +1632,7 @@ func TestCaseFingerprint_ToolRestrictionAppliesToTheAssembledPrompt(t *testing.T
 	for _, tl := range evalTools {
 		mustRegisterTool(unrestrictedReg, tl)
 	}
-	unrestrictedPrompt := agent.AssembleSystemPrompt(profileCfg.SystemPrompt, unrestrictedReg, true, nil)
+	unrestrictedPrompt := agent.AssembleSystemPrompt(profileCfg.SystemPrompt, unrestrictedReg, true, nil, repoRoot)
 
 	if restrictedPrompt == unrestrictedPrompt {
 		t.Fatalf("restricted (tools: [bash]) and unrestricted (full evalTools) assembled prompts are byte-identical (%d bytes) — tool restriction has no observable effect on the assembled prompt, which is what this test exists to catch", len(restrictedPrompt))

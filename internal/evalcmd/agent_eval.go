@@ -1609,7 +1609,11 @@ func resolveEvalSubagentPrompt(agentType, repoRoot string, evalTools []models.To
 	// see AssembleSystemPrompt's doc comment (pkg/agent/
 	// promptbuild.go) for why: Execute never sets AgentConfig.PlanMode, and
 	// New() only ever honors it when !NonInteractive.
-	return agent.AssembleSystemPrompt(base, restricted, true, nil), nil
+	// workDir=repoRoot: Execute passes its e.workDir (buildEvalStack's
+	// WithWorkDir(repoRoot)) as AgentConfig.WorkDir, which BuildSystemPrompt
+	// renders as a "Working directory:" section — so the fingerprint is
+	// path-sensitive, exactly like the bytes the model receives.
+	return agent.AssembleSystemPrompt(base, restricted, true, nil, repoRoot), nil
 }
 
 // caseFingerprint = sha256(resolveEvalSubagentPrompt's full assembled system
