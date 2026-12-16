@@ -33,7 +33,7 @@ import (
 const (
 	defaultEvolveLookback     = 7 * 24 * time.Hour
 	defaultEvolveMaxToolCalls = 50
-	defaultEvolveTimeout      = 15 * time.Minute
+	defaultEvolveTimeout      = 60 * time.Minute
 	maxIncrementalReadBytes   = 16 << 20
 	calibratedBytesPerToken   = 3.3
 )
@@ -281,6 +281,9 @@ func runEvolve(ctx context.Context, opts EvolveOptions, stdout, stderr io.Writer
 			return err
 		}
 		report, err := runEvolveAgent(ctx, cfg, opts, repoRoot, bundle, stdout, stderr)
+		if report != "" && bundle.BundleDir != "" {
+			_ = os.WriteFile(filepath.Join(bundle.BundleDir, "report.md"), []byte(report+"\n"), 0o600)
+		}
 		if err != nil {
 			return err
 		}
@@ -288,7 +291,6 @@ func runEvolve(ctx context.Context, opts EvolveOptions, stdout, stderr io.Writer
 		bundle.AgentOutput = report
 		if bundle.BundleDir != "" {
 			_ = writeOverviewJSON(bundle.BundleDir, bundle)
-			_ = os.WriteFile(filepath.Join(bundle.BundleDir, "report.md"), []byte(report+"\n"), 0o600)
 		}
 	} else if opts.Format == "text" && !opts.CollectOnly && !opts.DryRun && !bundle.hasIncrementalData() {
 		fmt.Fprintln(stdout, "\n自上次进化水位线以来无新增会话、指标或日志数据，跳过 AI 分析。")
@@ -1420,13 +1422,21 @@ func runEvolveAgent(ctx context.Context, cfg Config, opts EvolveOptions, repoRoo
 		Content: prompt,
 	}})
 	<-eventsDone
-	if runErr != nil {
-		return "", fmt.Errorf("evolve agent failed: %w", runErr)
+	out := ""
+	if res != nil {
+		out = strings.TrimSpace(res.FinalOutput)
 	}
-
-	out := strings.TrimSpace(res.FinalOutput)
 	if diffStat := gitDiffStat(repoRoot); diffStat != "" {
-		out += "\n\n### 工作区变更统计 (`git status -sb` / `git diff --stat`)\n```text\n" + diffStat + "\n```"
+		out = strings.TrimSpace(out + "\n\n### 工作区变更统计 (`git status -sb` / `git diff --stat`)\n```text\n" + diffStat + "\n```")
+	}
+	if runErr != nil {
+		// Run keeps a wrap-up report the deadline cut off in FinalOutput;
+		// surface it (and whatever the agent already changed) for review, but
+		// still return the error so the watermark is not advanced.
+		if out != "" && opts.Format == "text" {
+			fmt.Fprintf(stdout, "\n## AI 进化分析与修复结果（Agent 出错，报告不完整）\n\n%s\n", out)
+		}
+		return out, fmt.Errorf("evolve agent failed: %w", runErr)
 	}
 	if opts.Format == "text" {
 		fmt.Fprintf(stdout, "\n## AI 进化分析与修复结果\n\n%s\n", out)

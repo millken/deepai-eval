@@ -382,3 +382,122 @@ func TestRunEvolve_EndToEndAIAgentAnalyzesBundleFixesRepoAndAdvancesWatermark(t 
 		t.Fatalf("empty incremental window must skip AI Agent, got AgentRan=%v calls=%d->%d", b3.AgentRan, prevCalls, provider.calls)
 	}
 }
+
+// truncatedEvolveProvider drives the real agent into the exact shape of the
+// 2026-12-16 evolve incident: one tool call exhausts a MaxToolCalls=1 budget,
+// the forced wrap-up starts streaming its report, and the run's wall-clock
+// deadline kills the stream mid-generation.
+type truncatedEvolveProvider struct {
+	mu    sync.Mutex
+	calls int
+}
+
+func (p *truncatedEvolveProvider) Chat(context.Context, llm.ChatRequest) (llm.ChatResponse, error) {
+	return llm.ChatResponse{}, nil
+}
+
+func (p *truncatedEvolveProvider) Stream(ctx context.Context, req llm.ChatRequest) (<-chan llm.StreamChunk, error) {
+	p.mu.Lock()
+	step := p.calls
+	p.calls++
+	p.mu.Unlock()
+
+	ch := make(chan llm.StreamChunk, 2)
+	go func() {
+		defer close(ch)
+		if step == 0 {
+			ch <- llm.StreamChunk{
+				ToolCalls: []models.ToolCall{{ID: "tc1", Name: "read_file", Arguments: map[string]any{"path": "pkg/sample/target.go"}}},
+				Stop:      "tool_calls",
+				Done:      true,
+			}
+			return
+		}
+		ch <- llm.StreamChunk{Delta: "## 1. 增量数据发现的问题与证据\n\n（报告在此处被超时截断"}
+		<-ctx.Done()
+		ch <- llm.StreamChunk{Err: ctx.Err()}
+	}()
+	return ch, nil
+}
+
+// TestRunEvolve_AgentDeadlineKeepsPartialReportWithoutAdvancingWatermark: when
+// the evolution agent's deadline kills its wrap-up report mid-generation, the
+// partial report Run preserved must still reach the user (stdout + report.md
+// next to the bundle), while the watermark invariant stays intact — the run
+// did not finish, so the same window is re-analyzed next time.
+func TestRunEvolve_AgentDeadlineKeepsPartialReportWithoutAdvancingWatermark(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("HOME", tmp)
+	t.Setenv("DEEPAI_TOKEN_METRICS", "")
+	t.Setenv("DEEPAI_ERROR_FILE", "")
+	t.Setenv("DEEPAI_DEBUG_FILE", "")
+	t.Setenv("DEEPAI_STREAM_TRACE_FILE", "")
+
+	home := filepath.Join(tmp, ".deepai")
+	if err := os.MkdirAll(filepath.Join(home, "logs"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cfgPath := filepath.Join(home, "config.yaml")
+	if err := os.WriteFile(cfgPath, []byte("provider: anthropic\nmodel: glm-5.4\nrun_code: true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	fakeRepo := filepath.Join(tmp, "fake-deepai")
+	if err := os.MkdirAll(filepath.Join(fakeRepo, "pkg", "sample"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fakeRepo, "go.mod"), []byte("module github.com/millken/deepai\n\ngo 1.26.1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fakeRepo, "pkg", "sample", "target.go"), []byte("package sample\n\nconst Enabled = false\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	dbPath := filepath.Join(home, "deepai.db")
+	db := createEvolveTestDB(t, dbPath)
+	now := time.Now().UTC().Truncate(time.Second)
+	sid := "20261216_090000_trunc"
+	if _, err := db.Exec(`INSERT INTO sessions (id, title, model, created_at, updated_at) VALUES (?,?,?,?,?)`,
+		sid, "截断测试", "glm-5.4", float64(now.Add(-10*time.Minute).Unix()), float64(now.Add(-5*time.Minute).Unix())); err != nil {
+		t.Fatal(err)
+	}
+	insertEvolveMsg(t, db, sid, 1, "human", "test query", "[]", "", "", now.Add(-10*time.Minute))
+	insertEvolveMsg(t, db, sid, 2, "ai", "test answer", "[]", "", "", now.Add(-9*time.Minute))
+
+	statePath := filepath.Join(home, "evolve_state.json")
+	outDir := filepath.Join(home, "evolve")
+
+	var out, errOut bytes.Buffer
+	err := runEvolve(context.Background(), EvolveOptions{
+		RepoPath:     fakeRepo,
+		StatePath:    statePath,
+		OutDir:       outDir,
+		DBPath:       dbPath,
+		ConfigPath:   cfgPath,
+		Format:       "text",
+		MaxToolCalls: 1,
+		Timeout:      time.Second,
+		testProvider: &truncatedEvolveProvider{},
+	}, &out, &errOut)
+	if err == nil || !strings.Contains(err.Error(), "evolve agent failed") {
+		t.Fatalf("runEvolve error = %v, want the agent's deadline error surfaced", err)
+	}
+	if _, statErr := os.Stat(statePath); !os.IsNotExist(statErr) {
+		t.Fatalf("a failed agent run must not advance the watermark: stat err = %v", statErr)
+	}
+
+	entries, err := os.ReadDir(outDir)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("bundle dirs = %v, %v; want exactly one", entries, err)
+	}
+	report, err := os.ReadFile(filepath.Join(outDir, entries[0].Name(), "report.md"))
+	if err != nil {
+		t.Fatalf("the partial report must be persisted next to the bundle: %v", err)
+	}
+	if !strings.Contains(string(report), "（报告在此处被超时截断") {
+		t.Fatalf("report.md = %q, want the truncated report text", report)
+	}
+	if !strings.Contains(out.String(), "报告不完整") {
+		t.Fatalf("stdout must flag the report as incomplete, got:\n%s", out.String())
+	}
+}
